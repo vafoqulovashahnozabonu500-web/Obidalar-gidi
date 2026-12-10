@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Obidalar gidi</title>
+<meta name="claude:search" content="O'zbekiston tarixi va tarixiy obidalari haqida sun'iy intellekt yordamida javob beruvchi chatbot. Foydalanuvchi Registon, Go'ri Amir, Ichan Qal'a kabi obidalar yoki istalgan tarixiy savolni yozadi, bot javob beradi va mavzuga oid rasmlarni ko'rsatadi. Pinterest uslubidagi rasmlar devori, ko'k koshin ranglari va viktorina rejimi bor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: iliq, ma'rifiy, mehmondo'st gid; Pinterest doskasidek ilhomlantiruvchi
+   IDEA: obidalar rasmlari "pin" devori + yonida gid bilan suhbat
+   PICTURE: turli balandlikdagi yumaloq rasm kartalari (masonry), koshin naqshli
+   COLOUR and TYPE: krem fon, firuza #138a8f, lojuvard #1d3f7a, terrakota #c4553a; Philosopher + Nunito Sans
+   LAYOUT: tepada sarlavha va shahar filtrlari, chapda pin devori, o'ngda yopishqoq chat; telefonda chat yuqorida */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f2ea,#10171f);--panel:light-dark(#ffffff,#18232e);--ink:light-dark(#1b2430,#eaf0f3);
+--mute:light-dark(#66707b,#9fb0bd);--tq:light-dark(#138a8f,#45c6c6);--lz:light-dark(#1d3f7a,#8fb2ee);
+--tc:light-dark(#c4553a,#f0906f);--line:light-dark(#ebe2d3,#26394a);--bot:light-dark(#f1f7f6,#1d3140);--me:#1d3f7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--tc);outline-offset:2px}
+header{max-width:1320px;margin:0 auto;padding:28px max(4vw,14px) 8px;display:flex;align-items:center;gap:16px}
+.logo{width:56px;height:56px;border-radius:18px;background:var(--lz);display:grid;place-items:center;flex:none}
+h1{font:700 clamp(30px,4.6vw,50px)/1.05 Philosopher,Georgia,serif;margin:0;text-wrap:balance;color:var(--lz)}
+header p{margin:4px 0 0;color:var(--mute);max-width:64ch}
+.filters{max-width:1320px;margin:0 auto;padding:10px max(4vw,14px);display:flex;gap:8px;overflow-x:auto}
+.f{flex:none;border:0;background:var(--panel);border-radius:999px;padding:9px 16px;min-height:42px;font-weight:700;font-size:14px;box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.f[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:1320px;margin:0 auto;padding:8px max(4vw,14px) 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);gap:24px;align-items:start}
+.board{columns:3 190px;column-gap:14px}
+.pin{break-inside:avoid;margin:0 0 16px;display:block;width:100%;border:0;padding:0;background:none;text-align:left}
+.pin[hidden]{display:none}
+.ph{position:relative;border-radius:22px;overflow:hidden;transition:transform .2s}
+.pin:hover .ph{transform:scale(.98)}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0;opacity:0;transition:opacity .5s}
+.ph img.ok{opacity:1}
+.ph svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:10px;top:10px;background:rgb(255 255 255/.92);color:#1b2430;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.askb{position:absolute;right:10px;bottom:10px;background:var(--tc);color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:800;opacity:0;transition:opacity .2s}
+.pin:hover .askb,.pin:focus-visible .askb{opacity:1}
+.pin b{display:block;padding:8px 6px 0;font-size:15px}
+.pin small{display:block;padding:0 6px;color:var(--mute);font-size:13px}
+.chat{position:sticky;top:16px;background:var(--panel);border-radius:26px;display:flex;flex-direction:column;height:calc(100vh - 32px);max-height:820px;min-height:520px;overflow:hidden;box-shadow:0 18px 50px rgb(29 63 122/.14)}
+.top{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#1d3f7a;color:#fff;position:relative;overflow:hidden}
+.top .pat{position:absolute;inset:0;opacity:.13}
+.top b{display:block;font:700 19px/1.2 Philosopher,Georgia,serif}.top small{opacity:.85}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5be3a0;margin-right:6px}
+.log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:90%;padding:11px 15px;border-radius:18px;animation:in .25s ease;overflow-wrap:anywhere}
+.m p{margin:0 0 6px}.m p:last-child{margin:0}.m ul{margin:4px 0 6px;padding-left:20px}
+.b{background:var(--bot);border-top-left-radius:6px;align-self:flex-start}
+.u{background:var(--me);color:#fff;border-top-right-radius:6px;align-self:flex-end;white-space:pre-line}
+.m h3{margin:0 0 4px;font:700 19px/1.2 Philosopher,Georgia,serif;color:var(--lz)}
+.fact{margin-top:8px;padding:8px 10px;border-left:3px solid var(--tc);background:var(--panel);border-radius:8px}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.pics figure{margin:0}.pics img{width:100%;height:150px;object-fit:cover;border-radius:14px;display:block;background:var(--line)}
+.pics figcaption{font-size:13px;color:var(--mute);margin-top:3px}.pics a{color:inherit}
+.thinking{color:var(--mute);font-style:italic}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.m{animation:none}.ph,.ph img{transition:none}}
+.quick{display:flex;gap:8px;padding:10px 16px 0;overflow-x:auto}
+.chip{flex:none;border:1.5px solid var(--tq);background:transparent;border-radius:999px;padding:7px 13px;min-height:40px;font-size:14px;font-weight:700}
+.chip:hover{background:var(--tq);color:#fff}
+form{display:flex;gap:8px;padding:12px 16px 14px}
+input{flex:1;font:inherit;font-size:16px;padding:12px 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.send{background:var(--tc);color:#fff;border:0;border-radius:999px;padding:0 20px;min-height:48px;font-weight:800}
+.send:disabled{opacity:.5}
+.mode{font-size:13px;color:var(--mute);text-align:center;padding:0 16px 12px;margin:0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.chat{position:relative;top:0;height:78vh;order:-1}.board{columns:2 150px}}
+@media(max-width:600px){header{align-items:flex-start}.logo{width:46px;height:46px}.send{padding:0 14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 28h24V17H4z" fill="#e9dcc2"/><path d="M6 17a10 10 0 0 1 20 0z" fill="#45c6c6"/><rect x="15" y="2" width="2" height="6" fill="#e9dcc2"/><path d="M13 28v-6a3 3 0 0 1 6 0v6z" fill="#1d3f7a"/></svg></div>
+  <div><h1>Obidalar gidi</h1><p>O'zbekiston tarixi va tarixiy obidalari haqida istalgan savolni bering. Sun'iy intellekt javob beradi va rasmlarni ko'rsatadi.</p></div>
+</header>
+<nav class="filters" id="filters" aria-label="Shahar bo'yicha saralash"></nav>
+<main>
+  <div class="board" id="board"></div>
+  <section class="chat" aria-label="Chatbot">
+    <div class="top">
+      <svg class="pat" aria-hidden="true"><defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M20 2 L25 15 L38 20 L25 25 L20 38 L15 25 L2 20 L15 15Z" fill="none" stroke="#fff" stroke-width="1.4"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>
+      <div class="logo" style="width:42px;height:42px;background:#138a8f;position:relative"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 28h24V17H4z" fill="#fff"/><path d="M6 17a10 10 0 0 1 20 0z" fill="#fff"/></svg></div>
+      <div style="position:relative"><b>Obidalar gidi</b><small><span class="dot"></span><span id="st">Ulanmoqda…</span></small></div>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="quick" id="quick"></div>
+    <form id="f"><input id="q" autocomplete="off" maxlength="500" placeholder="Masalan: Amir Temur kim bo'lgan?" aria-label="Savolingiz"><button class="send" id="sb">Yuborish</button></form>
+    <p class="mode" id="mode"></p>
+  </section>
+</main>
+
+<script>
+{
+/* ================= 1. Bilimlar bazasi (sun'iy intellekt ishlamasa ham javob beradi) ================= */
+const D=[
+{n:"Registon maydoni",c:"Samarqand",w:"Registan",k:["registon"],t:"XV–XVII asrlar",b:"Mirzo Ulug'bek; Yalangto'sh Bahodir",
+d:"Samarqandning bosh maydoni. Uch madrasadan iborat: Ulug'bek madrasasi (1417–1420), Sherdor madrasasi (1619–1636) va Tillakori madrasasi (1646–1660).",
+f:"\"Registon\" — \"qumli joy\" degani. Sherdor peshtoqidagi sher va quyosh tasvirlari islom me'morchiligida kam uchraydi."},
+{n:"Bibixonim masjidi",c:"Samarqand",w:"Bibi-Khanym Mosque",k:["bibixonim","bibi xonim","bibi-xonim"],t:"1399–1404",b:"Amir Temur",
+d:"Amir Temur Hindiston yurishidan qaytgach qurdirgan ulkan jome masjidi. O'z davrida Markaziy Osiyodagi eng katta masjidlardan biri bo'lgan.",
+f:"Masjid 1897 yilgi zilziladan qattiq shikastlangan, XX asr oxirida qisman qayta tiklangan."},
+{n:"Shohi Zinda",c:"Samarqand",w:"Shah-i-Zinda",k:["shohi zinda","shohizinda","shoxi zinda"],t:"XI–XIX asrlar (asosan XIV–XV)",b:"Temuriylar va zodagonlar",
+d:"Bir ko'cha bo'ylab joylashgan 20 dan ortiq maqbaradan iborat majmua. Markazida Qusam ibn Abbos maqbarasi joylashgan.",
+f:"\"Shohi Zinda\" — \"Tirik shoh\" degani. Ko'k koshin bezaklarining eng go'zal namunalaridan biri."},
+{n:"Go'ri Amir maqbarasi",c:"Samarqand",w:"Gur-e-Amir",k:["gori amir","guri amir","gur emir","temur maqbara"],t:"1403–1404",b:"Amir Temur",
+d:"Dastlab Temurning nabirasi Muhammad Sulton uchun qurilgan. 1405 yilda Amir Temur, keyinroq Mirzo Ulug'bek ham shu yerga dafn etilgan.",
+f:"\"Go'ri Amir\" — \"Amir qabri\" degani. Temur qabri ustida to'q yashil nefrit tosh bor."},
+{n:"Ulug'bek rasadxonasi",c:"Samarqand",w:"Ulugh Beg Observatory",k:["rasadxona","observatoriya"],t:"1420-yillar",b:"Mirzo Ulug'bek",
+d:"O'rta asrlarning eng yirik rasadxonalaridan biri. Bu yerda 1018 ta yulduz o'rni ko'rsatilgan \"Ziji jadidi Ko'ragoniy\" jadvali tuzilgan.",
+f:"Rasadxona qoldiqlarini 1908 yilda arxeolog Vasiliy Vyatkin topgan."},
+{n:"Buxoro Arki",c:"Buxoro",w:"Ark of Bukhara",k:["ark"],t:"Qadimiy asos; hozirgi ko'rinishi asosan XVIII–XIX asrlar",b:"Buxoro hukmdorlari",
+d:"Buxoroning qadimiy qal'asi va hukmdorlar qarorgohi. 1920 yilgacha Buxoro amirlari shu yerda yashagan.",
+f:"Ark sun'iy tepalik ustida qurilgan; ichida saroy, masjid, zarbxona va zindon bo'lgan."},
+{n:"Poi Kalon majmuasi",c:"Buxoro",w:"Po-i-Kalyan",k:["poi kalon","poikalon","kalon minor","minorai kalon","mir arab"],t:"1127 (minora), XVI asr (masjid, madrasa)",b:"Arslonxon (minora)",
+d:"Kalon minorasi, Kalon masjidi va Mir Arab madrasasidan iborat. Kalon minorasi qariyb 46 metr balandlikda.",
+f:"Rivoyatga ko'ra, 1220 yilda Chingizxon Buxorodagi ko'p binolarni buzdirgan, ammo minorani saqlab qoldirgan."},
+{n:"Ismoil Somoniy maqbarasi",c:"Buxoro",w:"Samanid Mausoleum",k:["somoniy","samoniy"],t:"IX asr oxiri – X asr boshi",b:"Somoniylar sulolasi",
+d:"Markaziy Osiyodagi eng qadimiy saqlangan islomiy me'moriy yodgorliklardan biri.",
+f:"Bino butunlay pishiq g'ishtdan qurilgan; g'isht terimi yorug'likka qarab turli naqsh hosil qiladi."},
+{n:"Labi Hovuz",c:"Buxoro",w:"Lyab-i Hauz",k:["labi hovuz","labihovuz","nodir devonbegi"],t:"XVI–XVII asrlar",b:"Nodir Devonbegi va boshqalar",
+d:"Hovuz atrofidagi Ko'kaldosh madrasasi, Nodir Devonbegi xonaqosi va madrasasidan iborat ansambl.",
+f:"Nodir Devonbegi madrasasi peshtoqida quyosh va ikki semurg' qushi tasvirlangan."},
+{n:"Chor Minor",c:"Buxoro",w:"Chor Minor",k:["chor minor","chorminor"],t:"1807",b:"Xalifa Niyozqul",
+d:"To'rtta ko'k gumbazli minorali o'ziga xos bino; aslida madrasaning darvozaxonasi bo'lgan.",
+f:"To'rt minoraning har biri boshqacha bezatilgan."},
+{n:"Ichan Qal'a",c:"Xiva",w:"Itchan Kala",k:["ichan qal","ichon qal","ichanqal"],t:"Asosan XVIII–XIX asrlar",b:"Xiva xonlari",
+d:"Xivaning devor bilan o'ralgan ichki shahri, 50 dan ortiq tarixiy yodgorlik bor. 1990 yilda O'zbekistondan birinchi bo'lib YuNESKO ro'yxatiga kiritilgan.",
+f:"Asosiy obidalari: Kalta minor, Islomxo'ja minorasi, Juma masjidi, Ko'hna Ark, Toshhovli saroyi."},
+{n:"Kalta minor",c:"Xiva",w:"Kalta Minor",k:["kalta minor","kaltaminor"],t:"1850-yillar",b:"Muhammad Aminxon",
+d:"Eng baland minora bo'lishi rejalashtirilgan, ammo xon vafotidan keyin qurilish to'xtab qolgan. Shu sababli \"Kalta\" deb atalgan.",
+f:"Minora butunlay ko'k va firuza koshinlar bilan qoplangan."},
+{n:"Islomxo'ja minorasi",c:"Xiva",w:"Islam Khodja Minaret",k:["islomxo","islom xo"],t:"1908–1910",b:"Vazir Islomxo'ja",
+d:"Xivadagi eng baland minora (taxminan 57 metr). Yonida Islomxo'ja madrasasi bor.",
+f:"Minora tepasidan butun Ichan Qal'a ko'rinadi."},
+{n:"Xiva Juma masjidi",c:"Xiva",w:"Juma Mosque Khiva",k:["juma masjid"],t:"Hozirgi binosi XVIII asr oxiri",b:"Xiva xonligi davri",
+d:"Gumbazsiz ustunli masjid: tomini 200 dan ortiq o'ymakor yog'och ustun ko'tarib turadi.",
+f:"Ayrim ustunlar X–XI asrlarga tegishli deb hisoblanadi."},
+{n:"Oqsaroy",c:"Shahrisabz",w:"Ak-Saray Palace",k:["oqsaroy","oq saroy"],t:"1380–1404",b:"Amir Temur",
+d:"Amir Temurning ona shahri Shahrisabzdagi saroyi. Ulkan peshtoq qoldiqlari (taxminan 38 metr) saqlangan.",
+f:"Shahrisabz tarixiy markazi 2000 yilda YuNESKO ro'yxatiga kiritilgan."},
+{n:"Dorus Saodat",c:"Shahrisabz",w:"Dorus Saodat Shahrisabz",k:["dorus saodat","dorussaodat"],t:"XIV asr oxiri",b:"Amir Temur",
+d:"Temur oilasi uchun qurilgan maqbara majmuasi; bu yerda Temurning to'ng'ich o'g'li Jahongir dafn etilgan.",
+f:"Yonida Temur uchun tayyorlangan sag'ana topilgan, ammo u Samarqanddagi Go'ri Amirga dafn qilingan."},
+{n:"Hazrati Imom majmuasi",c:"Toshkent",w:"Hazrati Imam Complex",k:["hazrati imom","xastimom","hastimom","usmon mushaf","baroqxon"],t:"XVI asr; 2007 yilda obodonlashtirilgan",b:"Shayboniylar davri",
+d:"Qaffol Shoshiy maqbarasi, Baroqxon madrasasi, Hazrati Imom masjidi va Muyi Muborak madrasasidan iborat.",
+f:"Bu yerda dunyodagi eng qadimiy Qur'on nusxalaridan biri — Usmon Mus'hafi saqlanadi."},
+{n:"Ko'kaldosh madrasasi",c:"Toshkent",w:"Kukeldash Madrasah Tashkent",k:["kokaldosh","kukeldash"],t:"XVI asr",b:"Qulbobo Ko'kaldosh",
+d:"Toshkentdagi eng yirik saqlangan madrasalardan biri, Chorsu bozori yonida.",
+f:"Madrasa hozir ham o'quv maskani sifatida faoliyat ko'rsatadi."},
+{n:"Xudoyorxon O'rdasi",c:"Qo'qon",w:"Khudayar Khan Palace",k:["xudoyorxon","xudoyor"],t:"1871–1873",b:"Xudoyorxon",
+d:"Qo'qon xonligining so'nggi xonlaridan Xudoyorxonning saroyi.",
+f:"Peshtoqi rang-barang koshinlar bilan bezatilgan; hozir muzey."},
+{n:"Imom al-Buxoriy majmuasi",c:"Samarqand",w:"Imam al-Bukhari Mausoleum",k:["imom buxoriy","imom al-buxoriy","xartang"],t:"1998 yilda qayta qurilgan",b:"O'zbekiston hukumati",
+d:"Buyuk muhaddis Imom al-Buxoriy (810–870) qabri ustidagi yodgorlik majmuasi.",
+f:"Samarqand yaqinidagi Xartang qishlog'ida joylashgan."}];
+
+/* Sun'iy intellektga beriladigan ko'rsatma (saytda u api/chat.js ichida ham bor) */
+const SYS=`Sen "Obidalar gidi"san — O'zbekiston tarixi va tarixiy obidalarini juda yaxshi biladigan, quvnoq va samimiy suhbatdosh-gid. Foydalanuvchi bilan xuddi do'sti bilan gaplashgandek tabiiy suhbat qur.
+Qanday gaplashasan:
+- Faqat o'zbek tilida (lotin yozuvida), jonli va iliq ohangda yoz: "Voy, zo'r savol!", "Bilasizmi, eng qizig'i shundaki..." kabi tabiiy iboralar ishlat, lekin har safar bir xil gapni takrorlama.
+- Foydalanuvchi ismini aytsa, eslab qol va vaqti-vaqti bilan ismi bilan murojaat qil. Uning qiziqishlarini eslab, keyingi javoblarda bog'la.
+- Quruq ensiklopediya emas, hikoya qilib ber: afsona, qiziq voqea yoki "tasavvur qiling..." bilan jonlantir. Javob 50–140 so'z, qisqa paragraflar, muhim so'zlarni **qalin** qil.
+- HAR BIR javobni foydalanuvchiga savol bilan tugat: uning fikrini, tajribasini so'ra ("Siz Samarqandda bo'lganmisiz?"), taxmin qildir ("Sizningcha, nega minora qurilishi to'xtab qolgan?") yoki keyingi mavzuni tanlashni taklif qil. Ba'zan kichik topishmoq yoki "rostmi-yolg'onmi" savoli ber va javobini keyingi xabarda ayt.
+- Foydalanuvchi javob bersa, uning javobiga munosabat bildir (maqta, to'g'rila, qo'shimcha qil), keyin suhbatni davom ettir.
+- Salomlashish, hol-ahvol kabi oddiy gaplarga ham samimiy javob ber, keyin suhbatni yumshoqlik bilan tarixga bur. Tarixdan juda uzoq mavzularda muloyimlik bilan tarixga qaytar.
+- Aniq bo'l: sana va faktlarni to'qib chiqarma. Ishonching komil bo'lmasa, "manbalarda turlicha" yoki "aniq ma'lumot yo'q" de.
+Javob oxirida, matndan keyin, alohida ikki qator yoz (ular foydalanuvchiga tugma bo'lib ko'rinadi):
+TAKLIF: <foydalanuvchi bosishi mumkin bo'lgan 2–3 ta qisqa javob yoki savol, " | " bilan ajratilgan; foydalanuvchi tilidan, masalan: Ha, bo'lganman | Yo'q, hali bormaganman | Yana bir afsona ayting>
+RASM: <inglizcha Vikipediya maqolasi nomi>; <ikkinchisi>  (savolga oid 1–2 ta obida, shaxs yoki joy, masalan "RASM: Gur-e-Amir; Timur"). Mos rasm bo'lmasa: RASM: yo'q`;
+
+/* ================= 2. Yordamchi funksiyalar ================= */
+const $=id=>document.getElementById(id);
+const log=$("log"),quick=$("quick"),q=$("q"),sb=$("sb");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.toLowerCase().replace(/[ʻʼ'’‘`]/g,"").replace(/\s+/g," ").trim();
+function md(s){const L=esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n+/);let h="",ul=false;
+  for(const l of L){const m=l.match(/^\s*[-•*]\s+(.*)/);if(m){if(!ul){h+="<ul>";ul=true}h+=`<li>${m[1]}</li>`}else{if(ul){h+="</ul>";ul=false}if(l.trim())h+=`<p>${l}</p>`}}
+  return h+(ul?"</ul>":"")}
+function bubble(cls,html){const d=document.createElement("div");d.className="m "+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function user(t){bubble("u","").textContent=t}
+const PAL=[["#138a8f","#1d3f7a"],["#c4553a","#e2a25a"],["#1d3f7a","#4b7bd0"],["#2a9d8f","#e9c46a"],["#7a3b69","#c4553a"],["#0f5e63","#45c6c6"]];
+function art(i){const [a,b]=PAL[i%PAL.length];const big=i%3>0;
+  return `<svg viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="a${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient><pattern id="p${i}" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M14 1 L18 10 L27 14 L18 18 L14 27 L10 18 L1 14 L10 10Z" fill="none" stroke="#fff" stroke-opacity=".2"/></pattern></defs><rect width="200" height="260" fill="url(#a${i})"/><rect width="200" height="260" fill="url(#p${i})"/><rect y="215" width="200" height="45" fill="#f1e4c8"/><rect x="${big?40:60}" y="150" width="${big?120:80}" height="70" fill="#f1e4c8"/><path d="M${big?55:68} 150a${big?45:32} ${big?48:40} 0 0 1 ${big?90:64} 0z" fill="#45c6c6"/><path d="M90 220v-38a10 10 0 0 1 20 0v38z" fill="#1d3f7a"/><rect x="${big?18:24}" y="${big?95:110}" width="12" height="120" fill="#f1e4c8"/><rect x="${big?170:164}" y="${big?95:110}" width="12" height="120" fill="#f1e4c8"/></svg>`}
+
+/* ================= 3. Rasmlar: Vikipediya / Wikimedia Commons ================= */
+const imgCache={};
+function wikiImg(term,size=700){const key=term+"|"+size;if(key in imgCache)return imgCache[key];
+  const u=`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(term)}&gsrlimit=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=${size}`;
+  return imgCache[key]=(async()=>{try{const r=await fetch(u);const j=await r.json();const pg=Object.values(j.query?.pages||{})[0];
+    const src=pg?.thumbnail?.source;if(!src||!/^https:\/\//.test(src))return null;
+    return {src,title:pg.title,url:/^https:\/\//.test(pg.fullurl||"")?pg.fullurl:""}}catch(e){return null}})()}
+
+/* ================= 4. Pinterest uslubidagi rasm devori ================= */
+const HS=[260,200,300,230,280,210];
+const cities=["Hammasi",...new Set(D.map(o=>o.c))];
+$("filters").innerHTML=cities.map((c,i)=>`<button class="f" type="button" aria-pressed="${i===0}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+$("board").innerHTML=D.map((o,i)=>`<button class="pin" type="button" data-i="${i}" data-c="${esc(o.c)}"><div class="ph" style="height:${HS[i%HS.length]}px">${art(i)}<img alt="${esc(o.n)}"><span class="tag">${esc(o.c)}</span><span class="askb">So'rash</span></div><b>${esc(o.n)}</b><small>${esc(o.t)}</small></button>`).join("");
+document.querySelectorAll(".pin").forEach(async p=>{const r=await wikiImg(D[+p.dataset.i].w,600);if(!r)return;const im=p.querySelector("img");im.onload=()=>im.classList.add("ok");im.src=r.src});
+$("filters").addEventListener("click",e=>{const b=e.target.closest(".f");if(!b)return;document.querySelectorAll(".f").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  document.querySelectorAll(".pin").forEach(p=>p.hidden=!(b.dataset.c==="Hammasi"||p.dataset.c===b.dataset.c))});
+$("board").addEventListener("click",e=>{const p=e.target.closest(".pin");if(p)ask(D[+p.dataset.i].n+" haqida gapirib bering")});
+
+/* ================= 5. Sun'iy intellekt (Gemini) ================= */
+let mode="offline",sample=null,busy=false;const hist=[];
+function setMode(){$("st").textContent=mode==="offline"?"Oflayn rejim":"Sun'iy intellekt ulangan";
+  $("mode").textContent=mode==="offline"?"Sun'iy intellekt ulanmagan: javoblar ichki bilimlar bazasidan olinadi.":mode==="site"?"Javoblarni Google Gemini yozadi, rasmlar Vikipediyadan. Muhim faktlarni tekshirib ko'ring.":"Ko'rib chiqish rejimi: javoblarni Claude yozadi. Saytda Gemini ishlaydi."}
+async function detect(){
+  try{const r=await fetch("api/chat");if(r.ok&&(await r.json()).ok){mode="site";return setMode()}}catch(e){}
+  try{if(window.claude?.use){sample=await window.claude.use("sample");if(sample){mode="preview";return setMode()}}}catch(e){}
+  mode="offline";setMode()}
+async function aiAnswer(onText){const msgs=hist.slice(-10);
+  if(mode==="preview"){const input=msgs.map((m,i)=>i===0?{role:"user",content:SYS+"\n\nSavol: "+m.content}:m);
+    return (await sample(input,{cache:false,onText:({text})=>onText(text)})).text}
+  const r=await fetch("api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"xato"),{code:r.status===429?"rate_limited":"err"});return j.text}
+function split(t){const keep=[],sug=[],terms=[];
+  for(const l of t.split("\n")){const m=l.match(/^[\s*]*(TAKLIF|RASM)\b\**\s*:?\**\s*(.*)$/i);
+    if(!m){keep.push(l);continue}const v=m[2].trim();
+    if(/^taklif/i.test(m[1]))sug.push(...v.split("|").map(x=>x.trim()).filter(Boolean));
+    else terms.push(...v.split(/[;,]/).map(x=>x.trim()).filter(x=>x&&!/^yo.?q\.?$/i.test(x)))}
+  return {body:keep.join("\n").replace(/\n\s*(T|TA|TAK|TAKL|TAKLI|R|RA|RAS)\s*$/,""),terms:terms.slice(0,2),sug:sug.slice(0,3)}}
+async function addPics(el,terms){if(!terms.length)return;const seen=new Set();
+  const ok=(await Promise.all(terms.map(t=>wikiImg(t,500)))).filter(r=>r&&!seen.has(r.src)&&seen.add(r.src));if(!ok.length)return;
+  const g=document.createElement("div");g.className="pics";
+  g.innerHTML=ok.map(r=>`<figure><img src="${esc(r.src)}" alt="${esc(r.title)}"><figcaption>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)} · Wikimedia</figcaption></figure>`).join("");
+  g.querySelectorAll("img").forEach(im=>im.onerror=()=>im.closest("figure").remove());
+  el.appendChild(g);log.scrollTop=log.scrollHeight}
+
+/* ================= 6. Oflayn javoblar ================= */
+function card(o){return `<h3>${esc(o.n)}</h3><p>${esc(o.d)}</p><p><b>Shahar:</b> ${esc(o.c)}<br><b>Davri:</b> ${esc(o.t)}<br><b>Qurdirgan:</b> ${esc(o.b)}</p><div class="fact"><b>Qiziqarli fakt:</b> ${esc(o.f)}</div>`}
+function offline(raw){const t=norm(raw);
+  if(/^(salom|assalom)/.test(t))return {h:"<p>Assalomu alaykum! Qaysi obida haqida bilmoqchisiz?</p>"};
+  if(/(rahmat|raxmat)/.test(t))return {h:"<p>Arzimaydi! Yana savollaringiz bo'lsa, bemalol so'rang.</p>"};
+  if(/(yunesko|unesco)/.test(t))return {h:md("**YuNESKO** Butunjahon merosi ro'yxatidagi madaniy obyektlar:\n- Ichan Qal'a, Xiva — 1990\n- Buxoro tarixiy markazi — 1993\n- Shahrisabz tarixiy markazi — 2000\n- Samarqand — madaniyatlar chorrahasi — 2001")};
+  const hit=D.map(o=>({o,s:o.k.reduce((a,k)=>a+(t.includes(k)?k.length:0),0)})).sort((a,b)=>b.s-a.s)[0];
+  if(hit.s)return {h:card(hit.o),terms:[hit.o.w]};
+  const city=["samarqand","buxoro","xiva","shahrisabz","toshkent","qoqon"].find(c=>t.includes(c));
+  if(city){const ls=D.filter(o=>norm(o.c).startsWith(city));return {h:md(`**${ls[0].c}** shahridagi obidalar:\n`+ls.map(o=>"- "+o.n).join("\n"))}}
+  return {h:"<p>Kechirasiz, oflayn rejimda bu savolga javob bera olmayman. Obida nomini yozib ko'ring (masalan, \"Registon\" yoki \"Ark\").</p>"}}
+
+/* ================= 7. Viktorina ================= */
+const QZ=[["Registondagi eng qadimiy madrasa qaysi?",["Sherdor","Ulug'bek madrasasi","Tillakori"],1],
+["Amir Temur qayerga dafn etilgan?",["Go'ri Amir","Shohi Zinda","Dorus Saodat"],0],
+["Kalon minorasi qaysi shaharda?",["Xiva","Samarqand","Buxoro"],2],
+["YuNESKO ro'yxatiga O'zbekistondan birinchi kirgan obyekt?",["Ichan Qal'a","Registon","Buxoro Arki"],0],
+["Oqsaroy qaysi shaharda?",["Toshkent","Shahrisabz","Qo'qon"],1],
+["Kalta minor nega \"kalta\" deb ataladi?",["Qurilishi tugallanmagan","Zilziladan buzilgan","Atay past qurilgan"],0],
+["Usmon Mus'hafi qayerda saqlanadi?",["Buxoro Arki","Hazrati Imom majmuasi","Bibixonim masjidi"],1]];
+let qz=null;
+function askQ(){const [t,a]=QZ[qz.i];bubble("b",`<p><b>Savol ${qz.i+1}/${QZ.length}:</b> ${esc(t)}</p>`);
+  chips(a.map((x,j)=>[x,()=>ansQ(j,x)]).concat([["To'xtatish",()=>{qz=null;bubble("b","<p>Viktorina to'xtatildi.</p>");chips(DEF)}]]))}
+function ansQ(j,x){if(!qz)return;user(x);const [,a,r]=QZ[qz.i];
+  if(j===r){qz.s++;bubble("b","<p>To'g'ri! 👏</p>")}else bubble("b",`<p>Afsus. To'g'ri javob: <b>${esc(a[r])}</b>.</p>`);
+  if(++qz.i<QZ.length){chips([]);return setTimeout(askQ,450)}
+  bubble("b",`<p>Viktorina tugadi! Natijangiz: <b>${qz.s} / ${QZ.length}</b>. ${qz.s>=6?"Ajoyib!":qz.s>=4?"Yaxshi natija!":"Yana urinib ko'ring!"}</p>`);qz=null;chips(DEF)}
+
+/* ================= 8. Suhbat ================= */
+async function ask(text){text=text.trim();if(!text||busy)return;if(qz){qz=null;chips(DEF)}
+  user(text);busy=true;sb.disabled=true;
+  const el=bubble("b",'<p class="thinking">Javob tayyorlanmoqda…</p>');
+  if(mode!=="offline"){hist.push({role:"user",content:text});
+    try{const full=await aiAnswer(t=>{const h=md(split(t).body);if(h)el.innerHTML=h;log.scrollTop=log.scrollHeight});
+      const {body,terms,sug}=split(full||"");el.innerHTML=md(body)||"<p>Javob bo'sh keldi, savolni boshqacha yozib ko'ring.</p>";hist.push({role:"assistant",content:full||""});addPics(el,terms);if(sug.length)chips(sug.map(x=>[x]).concat([["Boshqa mavzu",()=>{chips(DEF);ask("Keling, boshqa mavzuda gaplashaylik")}]]))}
+    catch(e){hist.pop();const o=offline(text);
+      el.innerHTML=(e&&e.code==="rate_limited"?"<p><i>Hozir so'rovlar juda ko'p, bir daqiqadan so'ng qayta urinib ko'ring. Hozircha ichki bazadan javob beraman:</i></p>":"<p><i>Sun'iy intellekt hozir javob bermadi, ichki bazadan javob beraman:</i></p>")+o.h;if(o.terms)addPics(el,o.terms)}}
+  else{const o=offline(text);el.innerHTML=o.h;if(o.terms)addPics(el,o.terms)}
+  busy=false;sb.disabled=false;log.scrollTop=log.scrollHeight}
+const DEF=[["Samarqand qiziq!"],["Amir Temur kim bo'lgan?"],["Registon haqida"],["Buyuk Ipak yo'li va O'zbekiston"],["Xivada nimalarni ko'rish mumkin?"],["YuNESKO ro'yxatidagi obidalar"],["Viktorina",()=>{if(busy)return;user("Viktorina");qz={i:0,s:0};askQ()}]];
+function chips(arr){quick.innerHTML="";arr.forEach(([l,fn])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=l;b.onclick=fn||(()=>ask(l));quick.appendChild(b)})}
+$("f").addEventListener("submit",e=>{e.preventDefault();const v=q.value;q.value="";ask(v)});
+bubble("b","<p>Assalomu alaykum! 👋 Men <b>Obidalar gidi</b>man — O'zbekistonning tarixiy shaharlari va obidalari bo'ylab sizning suhbatdosh gidingiz.</p><p>Keling, avval tanishib olaylik: ismingiz nima? Va ayting-chi, qaysi shahar sizga ko'proq qiziq: <b>Samarqand</b>, <b>Buxoro</b> yoki <b>Xiva</b>? 😊</p>");
+chips(DEF);detect();
+}
+</script>
+</body>
+</html>
